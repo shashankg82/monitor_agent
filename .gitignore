@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+env/
+
+# Django
+db.sqlite3
+
+# Secrets
+.env
+
+# Media
+media/chunks/*
+*.wav
+
+# VSCode
+.vscode/

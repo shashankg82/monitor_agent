@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitor Agent Dashboard</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #0f172a;
+            color: #e5e7eb;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 16px 40px;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+        .subtitle {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-bottom: 16px;
+        }
+        .card {
+            background: #020617;
+            border-radius: 16px;
+            padding: 16px 18px 18px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(15,23,42,0.8);
+            border: 1px solid #1f2937;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="text"] {
+            flex: 1;
+            min-width: 260px;
+            padding: 7px 9px;
+            border-radius: 999px;
+            border: 1px solid #374151;
+            background: #020617;
+            color: #e5e7eb;
+            font-size: 13px;
+        }
+        input[type="text"]::placeholder {
+            color: #6b7280;
+        }
+        button {
+            border-radius: 999px;
+            border: none;
+            padding: 7px 15px;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .btn-primary {
+            background: #22c55e;
+            color: #020617;
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+        .btn-secondary {
+            background: #111827;
+            color: #e5e7eb;
+            border: 1px solid #374151;
+        }
+        .status-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #9ca3af;
+        }
+        .status-label {
+            font-weight: 500;
+            color: #e5e7eb;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+            border-radius: 12px;
+            overflow: hidden;
+            font-size: 13px;
+        }
+        thead {
+            background: #020617;
+        }
+        th, td {
+            padding: 8px 10px;
+            text-align: left;
+        }
+        th {
+            font-weight: 500;
+            color: #9ca3af;
+            border-bottom: 1px solid #1f2937;
+        }
+        tbody tr:nth-child(odd) {
+            background: #020617;
+        }
+        tbody tr:nth-child(even) {
+            background: #030712;
+        }
+        tbody tr:hover {
+            background: #111827;
+        }
+        td.summary {
+            font-weight: 500;
+            color: #e5e7eb;
+        }
+        td.transcript {
+            color: #9ca3af;
+            max-width: 480px;
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            border: 1px solid #374151;
+            gap: 4px;
+        }
+        .pill-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+        }
+        .pill-dot.live {
+            background: #22c55e;
+        }
+        .pill-dot.stopped {
+            background: #ef4444;
+        }
+        .mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+        .badge {
+            display: inline-flex;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #111827;
+            border: 1px solid #1f2937;
+            font-size: 11px;
+            color: #9ca3af;
+            margin-left: 6px;
+        }
+        @media (max-width: 768px) {
+            th:nth-child(3), td:nth-child(3) {
+                display: none; /* hide full transcript on tiny screens */
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Monitor Agent</h1>
+    <div class="subtitle">
+        Live TV → Audio → Transcript → 15-word AI summaries
+        <span class="badge mono">Prototype</span>
+    </div>
+
+    <div class="card">
+        <div class="controls">
+            <input id="streamUrlInput" type="text" placeholder="HLS .m3u8 URL (leave empty to use default from server)">
+            <button id="startBtn" class="btn-primary">Start Monitoring</button>
+            <button id="stopBtn" class="btn-secondary" disabled>Stop</button>
+        </div>
+        <div class="status-row">
+            <div>
+                <span class="status-label">Status:</span>
+                <span id="statusPill" class="pill">
+                    <span id="statusDot" class="pill-dot stopped"></span>
+                    <span id="statusText">Stopped</span>
+                </span>
+            </div>
+            <div>
+                <span class="status-label">Last update:</span>
+                <span id="lastUpdateText">—</span>
+            </div>
+            <div>
+                <span class="status-label">Total chunks loaded:</span>
+                <span id="chunkCount">0</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <div>
+                <span class="status-label">Live transcript & summaries</span>
+                <div style="font-size:11px; color:#6b7280; margin-top:2px;">
+                    Oldest at top · Newest at bottom
+                </div>
+            </div>
+            <button id="refreshBtn" class="btn-secondary" style="font-size:11px; padding-inline:10px;">Refresh now</button>
+        </div>
+
+        <table>
+            <thead>
+            <tr>
+                <th>#</th>
+                <th>Time window</th>
+                <th>Transcript (1-min)</th>
+                <th>Summary (≤15 words)</th>
+            </tr>
+            </thead>
+            <tbody id="chunksTableBody">
+            <!-- Rows inserted by JS -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const streamUrlInput = document.getElementById("streamUrlInput");
+
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const lastUpdateText = document.getElementById("lastUpdateText");
+    const chunkCountSpan = document.getElementById("chunkCount");
+    const chunksTableBody = document.getElementById("chunksTableBody");
+
+    let pollingIntervalId = null;
+
+    function setStatus(isRunning) {
+        if (isRunning) {
+            statusDot.classList.remove("stopped");
+            statusDot.classList.add("live");
+            statusText.textContent = "Monitoring";
+        } else {
+            statusDot.classList.remove("live");
+            statusDot.classList.add("stopped");
+            statusText.textContent = "Stopped";
+        }
+    }
+
+    function setButtons(isRunning) {
+        startBtn.disabled = isRunning;
+        stopBtn.disabled = !isRunning;
+    }
+
+    function startPolling() {
+        if (pollingIntervalId !== null) return;
+        fetchChunks();
+        pollingIntervalId = setInterval(fetchChunks, 8000);
+    }
+
+    function stopPolling() {
+        if (pollingIntervalId !== null) {
+            clearInterval(pollingIntervalId);
+            pollingIntervalId = null;
+        }
+    }
+
+    async function startMonitoring() {
+        const url = "/monitor/start/";
+        const body = {};
+        const customUrl = streamUrlInput.value.trim();
+        if (customUrl !== "") {
+            body.stream_url = customUrl;
+        }
+
+        try {
+            setButtons(true);
+            setStatus(true);
+
+            await fetch(url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: Object.keys(body).length ? JSON.stringify(body) : null,
+            });
+
+            startPolling();
+        } catch (err) {
+            console.error("Error starting monitoring:", err);
+            setButtons(false);
+            setStatus(false);
+        }
+    }
+
+    async function stopMonitoring() {
+        const url = "/monitor/stop/";
+        try {
+            await fetch(url, {
+                method: "POST",
+            });
+        } catch (err) {
+            console.error("Error stopping monitoring:", err);
+        } finally {
+            setButtons(false);
+            setStatus(false);
+            stopPolling();
+        }
+    }
+
+    async function fetchChunks() {
+        try {
+            const resp = await fetch("/monitor/chunks/?limit=50");
+            const data = await resp.json();
+            const chunks = data.chunks || [];
+
+            chunksTableBody.innerHTML = "";
+            chunks.forEach((chunk, idx) => {
+                const tr = document.createElement("tr");
+
+                const tdIndex = document.createElement("td");
+                tdIndex.textContent = idx + 1;
+                tr.appendChild(tdIndex);
+
+                const tdWindow = document.createElement("td");
+                tdWindow.innerHTML = `
+                    <div class="mono">
+                        ${formatDisplayTime(chunk.segment_start_time)}
+                        &nbsp;→&nbsp;
+                        ${formatDisplayTime(chunk.segment_end_time)}
+                    </div>
+                `;
+                tr.appendChild(tdWindow);
+
+                const tdTranscript = document.createElement("td");
+                tdTranscript.className = "transcript";
+                tdTranscript.textContent = chunk.transcript || "—";
+                tr.appendChild(tdTranscript);
+
+                const tdSummary = document.createElement("td");
+                tdSummary.className = "summary";
+                tdSummary.textContent = chunk.summary || "—";
+                tr.appendChild(tdSummary);
+
+                chunksTableBody.appendChild(tr);
+            });
+
+            chunkCountSpan.textContent = chunks.length.toString();
+            lastUpdateText.textContent = new Date().toLocaleTimeString();
+        } catch (err) {
+            console.error("Error fetching chunks:", err);
+        }
+    }
+
+    function formatDisplayTime(isoString) {
+        if (!isoString) return "—";
+        try {
+            const d = new Date(isoString);
+            // HH:MM:SS
+            return d.toLocaleTimeString(undefined, {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            });
+        } catch {
+            return isoString;
+        }
+    }
+
+    startBtn.addEventListener("click", startMonitoring);
+    stopBtn.addEventListener("click", stopMonitoring);
+    refreshBtn.addEventListener("click", fetchChunks);
+</script>
+</body>
+</html>
