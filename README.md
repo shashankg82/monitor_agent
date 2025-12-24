@@ -61,14 +61,17 @@ Monitor Agent is a Django-based web application designed for real-time audio str
    ```
 
 2. **Access the dashboard:**
-   - Open your browser and go to `http://127.0.0.1:8000/monitor/dashboard/`
+   - Open your browser and go to `http://127.0.0.1:8000/monitor/`
 
 3. **Start monitoring via API:**
-   - Use a tool like curl or Postman to send a POST request to `http://127.0.0.1:8000/monitor/api/start/`
+   - Use a tool like curl or Postman to send a POST request to `http://127.0.0.1:8000/monitor/start/`
    - Optional: Include a JSON body with a custom `stream_url`
 
 4. **Stop monitoring:**
-   - Send a POST request to `http://127.0.0.1:8000/monitor/api/stop/`
+   - Send a POST request to `http://127.0.0.1:8000/monitor/stop/`
+
+5. **Get transcript chunks:**
+   - Send a GET request to `http://127.0.0.1:8000/monitor/chunks/` (optional: add `?limit=10` for fewer results)
 
 ## Configuration
 
@@ -78,9 +81,10 @@ Monitor Agent is a Django-based web application designed for real-time audio str
 
 ## API Endpoints
 
-- `POST /monitor/api/start/` - Start monitoring
-- `POST /monitor/api/stop/` - Stop monitoring
-- `GET /monitor/dashboard/` - View dashboard
+- `GET /monitor/` - View dashboard
+- `POST /monitor/start/` - Start monitoring
+- `POST /monitor/stop/` - Stop monitoring
+- `GET /monitor/chunks/` - Get recent transcript chunks (JSON)
 
 ## Notes
 
